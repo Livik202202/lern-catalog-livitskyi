@@ -13,6 +13,7 @@ type ResourceDetailsProps = {
   resource: Resource;
   savedNote: string;
   busy: boolean;
+  syncMessage: string;
   onSave: (text: string) => Promise<void>;
   onDelete: () => Promise<void>;
   onBack: () => void;
@@ -90,8 +91,14 @@ export default function ResourceDetails(props: ResourceDetailsProps) {
       <Text style={styles.label} accessibilityLiveRegion="polite">
         {message}
       </Text>
+      <Text style={styles.label} accessibilityLiveRegion="polite">
+        {props.syncMessage}
+      </Text>
+      <Text style={styles.label} testID="saved-note">
+        {props.savedNote}
+      </Text>
       <Text style={styles.label}>
-        Збережена примітка: {props.savedNote || 'Ще немає примітки'}
+        {props.savedNote ? '' : 'Ще немає примітки'}
       </Text>
       <Pressable
         onPress={props.onBack}

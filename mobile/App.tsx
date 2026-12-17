@@ -15,6 +15,7 @@ import ResourceDetails from './src/components/ResourceDetails';
 import config from './src/api-config.json';
 import { resources as initialResources } from './src/data/resources';
 import { loadCatalog } from './src/lib/api';
+import { fetchState, pushState } from './src/lib/sync';
 import {
   emptyData,
   readSaved,
@@ -37,6 +38,8 @@ export default function App() {
   const [restoring, setRestoring] = useState(true);
   const [storageError, setStorageError] = useState('');
   const [writing, setWriting] = useState(false);
+  const [revision, setRevision] = useState<number | null>(null);
+  const [syncMessage, setSyncMessage] = useState('');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -75,6 +78,35 @@ export default function App() {
       setSaved(next);
     } finally {
       setWriting(false);
+    }
+    if (revision !== null && studentCode.trim()) {
+      setSyncMessage('Синхронізація…');
+      try {
+        setRevision(await pushState(studentCode, revision, next));
+        setSyncMessage('Синхронізовано');
+      } catch (cause) {
+        setSyncMessage(
+          'Не синхронізовано: ' +
+            (cause instanceof Error ? cause.message : 'помилка') +
+            '. Зміну збережено на пристрої.'
+        );
+      }
+    }
+  }
+
+  async function signIn() {
+    setSyncMessage('Завантаження стану…');
+    try {
+      const remote = await fetchState(studentCode);
+      await writeSaved(remote.data);
+      setSaved(remote.data);
+      setRevision(remote.revision);
+      setSyncMessage('Стан відновлено з сервера');
+    } catch (cause) {
+      setSyncMessage(
+        'Не вдалося увійти: ' +
+          (cause instanceof Error ? cause.message : 'помилка')
+      );
     }
   }
 
@@ -154,6 +186,7 @@ export default function App() {
             resource={selected}
             savedNote={notes[selected.id] ?? ''}
             busy={writing || locked}
+            syncMessage={syncMessage}
             onSave={(text) => commit(withNote(saved, selected.id, text))}
             onDelete={() => commit(withNote(saved, selected.id, ''))}
             onBack={() => setSelectedId(null)}
@@ -206,6 +239,22 @@ export default function App() {
         >
           <Text style={styles.refreshText}>Оновити каталог</Text>
         </Pressable>
+        <Pressable
+          onPress={signIn}
+          disabled={!studentCode.trim() || restoring}
+          style={[
+            styles.clear,
+            (!studentCode.trim() || restoring) && styles.disabled,
+          ]}
+          accessibilityRole="button"
+        >
+          <Text style={styles.clearText}>Увійти</Text>
+        </Pressable>
+        {syncMessage !== '' && (
+          <Text style={styles.status} accessibilityLiveRegion="polite">
+            {syncMessage}
+          </Text>
+        )}
         {loading && (
           <Text style={styles.status} accessibilityLiveRegion="polite">
             Завантаження…
