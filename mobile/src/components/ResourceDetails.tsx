@@ -6,6 +6,7 @@ import {
   Text,
   TextInput,
 } from 'react-native';
+import { validateNote } from '../lib/note';
 import type { Resource } from '../types';
 
 type ResourceDetailsProps = {
@@ -22,13 +23,11 @@ export default function ResourceDetails(props: ResourceDetailsProps) {
   const [message, setMessage] = useState('');
 
   async function handleSave() {
-    const cleaned = draft.trim();
-    if (cleaned.length === 0) {
-      setMessage('Введіть текст примітки.');
-      return;
-    }
-    if (cleaned.length > 120) {
-      setMessage('Примітка задовга: скоротіть її до 120 символів.');
+    let cleaned: string;
+    try {
+      cleaned = validateNote(draft);
+    } catch (cause) {
+      setMessage(cause instanceof Error ? cause.message : 'Некоректна примітка.');
       return;
     }
     try {
