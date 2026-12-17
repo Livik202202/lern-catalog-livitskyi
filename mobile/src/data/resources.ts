@@ -11,4 +11,8 @@ export const resources: Resource[] = [
     title: 'Практика роботи зі станом і списками у застосунку на React Native',
     minutes: 40,
   },
+  { id: 17, title: 'Стан і події у React', minutes: 25 },
+  { id: 18, title: 'Стилі та Flexbox', minutes: 20 },
+  { id: 19, title: 'Робота з асинхронними запитами', minutes: 30 },
+  { id: 20, title: 'Перевірка даних у TypeScript', minutes: 25 },
 ];
