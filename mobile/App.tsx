@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import ResourceCard from './src/components/ResourceCard';
 import type { Resource } from './src/types';
 
-const resource: Resource = { id: 2, title: 'Вступ до TypeScript', minutes: 20 };
+const resource: Resource = { id: 3, title: 'Компоненти React Native', minutes: 30 };
 
 export default function App() {
   return (
