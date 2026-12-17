@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Resource } from '../types';
 
@@ -6,20 +7,27 @@ type ResourceCardProps = {
 };
 
 export default function ResourceCard(props: ResourceCardProps) {
-  function handlePress() {
-    console.log('Натискання перевірено');
+  const [isFavorite, setIsFavorite] = useState<boolean>(false);
+
+  function handleToggle() {
+    setIsFavorite((previous) => !previous);
   }
 
   return (
     <View style={styles.card}>
       <Text style={styles.title}>{props.resource.title}</Text>
       <Text style={styles.meta}>{props.resource.minutes} хв</Text>
+      <Text style={styles.status}>
+        {isFavorite ? 'В обраному' : 'Не в обраному'}
+      </Text>
       <Pressable
-        onPress={handlePress}
+        onPress={handleToggle}
         style={styles.button}
         accessibilityRole="button"
       >
-        <Text style={styles.buttonText}>Перевірити кнопку</Text>
+        <Text style={styles.buttonText}>
+          {isFavorite ? 'Прибрати з обраного' : 'Додати в обране'}
+        </Text>
       </Pressable>
     </View>
   );
@@ -40,6 +48,12 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#4a5578',
     marginTop: 4,
+  },
+  status: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1a2340',
+    marginTop: 8,
   },
   button: {
     backgroundColor: '#2d4bd6',
