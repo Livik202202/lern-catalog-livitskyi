@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import ResourceCard from './src/components/ResourceCard';
+import type { Priority } from './src/components/ResourceCard';
 import ResourceDetails from './src/components/ResourceDetails';
 import config from './src/api-config.json';
 import { resources as initialResources } from './src/data/resources';
@@ -41,6 +42,7 @@ export default function App() {
   const [revision, setRevision] = useState<number | null>(null);
   const [syncMessage, setSyncMessage] = useState('');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [priorities, setPriorities] = useState<Record<number, Priority>>({});
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
@@ -354,7 +356,7 @@ export default function App() {
         </View>
         <FlatList
           data={visible}
-          extraData={favorites}
+          extraData={[favorites, priorities, onlyFavorites]}
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={styles.list}
           renderItem={({ item }) => (
@@ -363,6 +365,12 @@ export default function App() {
               isFavorite={Boolean(favorites[item.id])}
               onToggle={() => toggleFavorite(item.id)}
               onOpen={() => setSelectedId(item.id)}
+              priority={
+                onlyFavorites ? priorities[item.id] ?? 'Звичайний' : undefined
+              }
+              onPriorityChange={(value) =>
+                setPriorities((previous) => ({ ...previous, [item.id]: value }))
+              }
             />
           )}
           ListEmptyComponent={

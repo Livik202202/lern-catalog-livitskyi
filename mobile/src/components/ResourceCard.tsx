@@ -6,7 +6,11 @@ type ResourceCardProps = {
   isFavorite: boolean;
   onToggle: () => void;
   onOpen: () => void;
+  priority?: Priority;
+  onPriorityChange?: (priority: Priority) => void;
 };
+
+export type Priority = 'Звичайний' | 'Високий';
 
 export default function ResourceCard(props: ResourceCardProps) {
   return (
@@ -18,6 +22,26 @@ export default function ResourceCard(props: ResourceCardProps) {
       <Text style={styles.status}>
         {props.isFavorite ? 'В обраному' : 'Не в обраному'}
       </Text>
+      {props.priority && props.onPriorityChange && (
+        <View style={styles.priorityRow}>
+          <Text style={styles.status}>Пріоритет: {props.priority}</Text>
+          {(['Звичайний', 'Високий'] as const).map((option) => (
+            <Pressable
+              key={option}
+              onPress={() => props.onPriorityChange?.(option)}
+              style={[
+                styles.openButton,
+                props.priority === option && styles.selected,
+              ]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: props.priority === option }}
+              accessibilityLabel={'Пріоритет ' + option}
+            >
+              <Text style={styles.openText}>{option}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
       <Pressable
         onPress={props.onToggle}
         style={styles.button}
@@ -39,6 +63,13 @@ export default function ResourceCard(props: ResourceCardProps) {
 }
 
 const styles = StyleSheet.create({
+  priorityRow: {
+    gap: 8,
+    marginTop: 8,
+  },
+  selected: {
+    backgroundColor: '#dfe6fb',
+  },
   card: {
     padding: 16,
     backgroundColor: '#ffffff',
