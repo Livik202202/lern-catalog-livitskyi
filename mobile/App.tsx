@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   FlatList,
   Image,
@@ -15,6 +15,15 @@ import ResourceDetails from './src/components/ResourceDetails';
 import config from './src/api-config.json';
 import { resources as initialResources } from './src/data/resources';
 import { loadCatalog } from './src/lib/api';
+import {
+  emptyData,
+  readSaved,
+  resetSaved,
+  withFavorite,
+  withNote,
+  writeSaved,
+} from './src/lib/storage';
+import type { SavedData } from './src/lib/storage';
 import type { Resource } from './src/types';
 
 export default function App() {
@@ -24,10 +33,60 @@ export default function App() {
   const [hasLoaded, setHasLoaded] = useState(false);
   const [studentCode, setStudentCode] = useState('');
   const [showDiagnostics, setShowDiagnostics] = useState(false);
-  const [favorites, setFavorites] = useState<Record<number, boolean>>({});
+  const [saved, setSaved] = useState<SavedData>(emptyData);
+  const [restoring, setRestoring] = useState(true);
+  const [storageError, setStorageError] = useState('');
+  const [writing, setWriting] = useState(false);
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [notes, setNotes] = useState<Record<number, string>>({});
+
+  const favorites = saved.favorites;
+  const notes = saved.notes;
+
+  async function restore() {
+    setRestoring(true);
+    setStorageError('');
+    try {
+      setSaved(await readSaved());
+    } catch (cause) {
+      const reason = cause instanceof Error ? cause.message : 'невідома помилка';
+      setStorageError(
+        'Не вдалося прочитати збережені дані: ' +
+          reason +
+          ' Запис не змінено.'
+      );
+    } finally {
+      setRestoring(false);
+    }
+  }
+
+  useEffect(() => {
+    restore();
+  }, []);
+
+  async function commit(next: SavedData) {
+    if (writing || restoring || storageError !== '') {
+      throw new Error('Сховище зараз недоступне');
+    }
+    setWriting(true);
+    try {
+      await writeSaved(next);
+      setSaved(next);
+    } finally {
+      setWriting(false);
+    }
+  }
+
+  async function resetStorage() {
+    try {
+      await resetSaved();
+      setSaved(emptyData);
+      setStorageError('');
+    } catch {
+      setStorageError('Не вдалося скинути власний запис. Спробуйте ще раз.');
+    }
+  }
 
   async function refresh(url: string = config.success, timeoutMs = 8000) {
     setLoading(true);
@@ -50,23 +109,24 @@ export default function App() {
   }
 
   function toggleFavorite(id: number) {
-    setFavorites((previous) => ({
-      ...previous,
-      [id]: !previous[id],
-    }));
-  }
-
-  function saveNote(id: number, text: string) {
-    setNotes((previous) => ({
-      ...previous,
-      [id]: text,
-    }));
+    if (writing || restoring || storageError !== '') {
+      return;
+    }
+    commit(withFavorite(saved, id, !favorites[id])).catch(() =>
+      setStorageError('Не вдалося записати обране. Спробуйте ще раз.')
+    );
   }
 
   const term = query.trim().toLowerCase();
-  const visible = resources.filter((resource) =>
-    resource.title.toLowerCase().includes(term)
+  const visible = resources.filter(
+    (resource) =>
+      resource.title.toLowerCase().includes(term) &&
+      (!onlyFavorites || Boolean(favorites[resource.id]))
   );
+  const unavailableIds = Object.keys(favorites)
+    .map(Number)
+    .filter((id) => !resources.some((resource) => resource.id === id));
+  const locked = restoring || storageError !== '';
   const selected = resources.find((resource) => resource.id === selectedId);
 
   if (selectedId !== null) {
@@ -93,7 +153,9 @@ export default function App() {
             key={selected.id}
             resource={selected}
             savedNote={notes[selected.id] ?? ''}
-            onSave={(text) => saveNote(selected.id, text)}
+            busy={writing || locked}
+            onSave={(text) => commit(withNote(saved, selected.id, text))}
+            onDelete={() => commit(withNote(saved, selected.id, ''))}
             onBack={() => setSelectedId(null)}
           />
         </SafeAreaView>
@@ -184,6 +246,45 @@ export default function App() {
             ))}
           </View>
         )}
+        {restoring && (
+          <Text style={styles.status} accessibilityLiveRegion="polite">
+            Відновлюємо дані
+          </Text>
+        )}
+        {storageError !== '' && (
+          <View style={styles.diagnostics}>
+            <Text style={styles.error}>{storageError}</Text>
+            <Pressable
+              onPress={restore}
+              style={styles.clear}
+              accessibilityRole="button"
+            >
+              <Text style={styles.clearText}>Повторити читання</Text>
+            </Pressable>
+            <Pressable
+              onPress={resetStorage}
+              style={styles.clear}
+              accessibilityRole="button"
+            >
+              <Text style={styles.clearText}>Скинути власні дані</Text>
+            </Pressable>
+          </View>
+        )}
+        <Pressable
+          onPress={() => setOnlyFavorites((previous) => !previous)}
+          style={styles.clear}
+          accessibilityRole="button"
+        >
+          <Text style={styles.clearText}>
+            {onlyFavorites ? 'Показати весь каталог' : 'Екран «Обране»'}
+          </Text>
+        </Pressable>
+        {onlyFavorites && unavailableIds.length > 0 && (
+          <Text style={styles.hint}>
+            Ресурс зараз недоступний: {unavailableIds.join(', ')}. Дані
+            збережено.
+          </Text>
+        )}
         <Text style={styles.label}>Пошук за назвою</Text>
         <TextInput
           value={query}
@@ -217,7 +318,9 @@ export default function App() {
           )}
           ListEmptyComponent={
             <Text style={styles.empty}>
-              {resources.length === 0
+              {onlyFavorites && Object.keys(favorites).length === 0
+                ? 'Обране порожнє. Поверніться до каталогу й натисніть зірку на картці ресурсу.'
+                : resources.length === 0
                 ? 'Сервер повернув порожній каталог. Натисніть «Оновити каталог» ще раз пізніше.'
                 : 'За цим запитом нічого не знайдено. Змініть слово або натисніть «Очистити пошук».'}
             </Text>

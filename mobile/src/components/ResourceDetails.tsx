@@ -11,7 +11,9 @@ import type { Resource } from '../types';
 type ResourceDetailsProps = {
   resource: Resource;
   savedNote: string;
-  onSave: (text: string) => void;
+  busy: boolean;
+  onSave: (text: string) => Promise<void>;
+  onDelete: () => Promise<void>;
   onBack: () => void;
 };
 
@@ -19,7 +21,7 @@ export default function ResourceDetails(props: ResourceDetailsProps) {
   const [draft, setDraft] = useState(props.savedNote);
   const [message, setMessage] = useState('');
 
-  function handleSave() {
+  async function handleSave() {
     const cleaned = draft.trim();
     if (cleaned.length === 0) {
       setMessage('Введіть текст примітки.');
@@ -29,10 +31,26 @@ export default function ResourceDetails(props: ResourceDetailsProps) {
       setMessage('Примітка задовга: скоротіть її до 120 символів.');
       return;
     }
-    props.onSave(cleaned);
-    setDraft(cleaned);
-    setMessage('Примітку збережено до закриття застосунку.');
+    try {
+      await props.onSave(cleaned);
+      setDraft(cleaned);
+      setMessage('Збережено на пристрої.');
+    } catch {
+      setMessage('Не вдалося зберегти. Чернетку збережено, спробуйте ще раз.');
+    }
   }
+
+  async function handleDelete() {
+    try {
+      await props.onDelete();
+      setDraft('');
+      setMessage('Примітку видалено.');
+    } catch {
+      setMessage('Не вдалося видалити. Спробуйте ще раз.');
+    }
+  }
+
+  const cannotDelete = props.busy || props.savedNote === '';
 
   return (
     <ScrollView
@@ -56,15 +74,24 @@ export default function ResourceDetails(props: ResourceDetailsProps) {
       />
       <Pressable
         onPress={handleSave}
-        style={styles.primary}
+        disabled={props.busy}
+        style={[styles.primary, props.busy && styles.disabled]}
         accessibilityRole="button"
       >
         <Text style={styles.primaryText}>Зберегти примітку</Text>
       </Pressable>
-      <Text style={styles.message} accessibilityLiveRegion="polite">
+      <Pressable
+        onPress={handleDelete}
+        disabled={cannotDelete}
+        style={[styles.secondary, cannotDelete && styles.disabled]}
+        accessibilityRole="button"
+      >
+        <Text style={styles.secondaryText}>Видалити примітку</Text>
+      </Pressable>
+      <Text style={styles.label} accessibilityLiveRegion="polite">
         {message}
       </Text>
-      <Text style={styles.saved}>
+      <Text style={styles.label}>
         Збережена примітка: {props.savedNote || 'Ще немає примітки'}
       </Text>
       <Pressable
@@ -72,7 +99,7 @@ export default function ResourceDetails(props: ResourceDetailsProps) {
         style={styles.secondary}
         accessibilityRole="button"
       >
-        <Text style={styles.secondaryText}>До каталогу</Text>
+        <Text style={styles.secondaryText}>Назад</Text>
       </Pressable>
     </ScrollView>
   );
@@ -118,13 +145,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: 'center',
   },
-  message: {
-    fontSize: 16,
-    color: '#1a2340',
-  },
-  saved: {
-    fontSize: 16,
-    color: '#1a2340',
+  disabled: {
+    opacity: 0.5,
   },
   secondary: {
     minHeight: 48,
