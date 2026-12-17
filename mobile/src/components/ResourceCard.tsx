@@ -5,6 +5,7 @@ type ResourceCardProps = {
   resource: Resource;
   isFavorite: boolean;
   onToggle: () => void;
+  onOpen: () => void;
 };
 
 export default function ResourceCard(props: ResourceCardProps) {
@@ -25,6 +26,13 @@ export default function ResourceCard(props: ResourceCardProps) {
         <Text style={styles.buttonText}>
           {props.isFavorite ? 'Прибрати з обраного' : 'Додати в обране'}
         </Text>
+      </Pressable>
+      <Pressable
+        onPress={props.onOpen}
+        style={styles.openButton}
+        accessibilityRole="button"
+      >
+        <Text style={styles.openText}>Відкрити деталі</Text>
       </Pressable>
     </View>
   );
@@ -59,6 +67,20 @@ const styles = StyleSheet.create({
     marginTop: 12,
     justifyContent: 'center',
     borderRadius: 8,
+  },
+  openButton: {
+    minHeight: 48,
+    marginTop: 8,
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#2d4bd6',
+    borderRadius: 8,
+    padding: 12,
+  },
+  openText: {
+    color: '#2d4bd6',
+    fontSize: 16,
+    textAlign: 'center',
   },
   buttonText: {
     color: '#ffffff',
