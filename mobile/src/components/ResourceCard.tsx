@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { Priority } from '../lib/priority';
 import type { Resource } from '../types';
 
 type ResourceCardProps = {
@@ -9,8 +10,6 @@ type ResourceCardProps = {
   priority?: Priority;
   onPriorityChange?: (priority: Priority) => void;
 };
-
-export type Priority = 'Звичайний' | 'Високий';
 
 export default function ResourceCard(props: ResourceCardProps) {
   return (

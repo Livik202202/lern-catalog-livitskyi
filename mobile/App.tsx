@@ -11,7 +11,12 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import ResourceCard from './src/components/ResourceCard';
-import type { Priority } from './src/components/ResourceCard';
+import {
+  readPriorities,
+  sortByPriority,
+  writePriorities,
+} from './src/lib/priority';
+import type { Priority } from './src/lib/priority';
 import ResourceDetails from './src/components/ResourceDetails';
 import config from './src/api-config.json';
 import { resources as initialResources } from './src/data/resources';
@@ -68,7 +73,18 @@ export default function App() {
 
   useEffect(() => {
     restore();
+    readPriorities()
+      .then(setPriorities)
+      .catch(() => setPriorities({}));
   }, []);
+
+  function changePriority(id: number, value: Priority) {
+    const next = { ...priorities, [id]: value };
+    setPriorities(next);
+    writePriorities(next).catch(() =>
+      setStorageError('Не вдалося зберегти пріоритет. Спробуйте ще раз.')
+    );
+  }
 
   async function commit(next: SavedData) {
     if (writing || restoring || storageError !== '') {
@@ -152,11 +168,14 @@ export default function App() {
   }
 
   const term = query.trim().toLowerCase();
-  const visible = resources.filter(
+  const filtered = resources.filter(
     (resource) =>
       resource.title.toLowerCase().includes(term) &&
       (!onlyFavorites || Boolean(favorites[resource.id]))
   );
+  const visible = onlyFavorites
+    ? sortByPriority(filtered, priorities)
+    : filtered;
   const unavailableIds = Object.keys(favorites)
     .map(Number)
     .filter((id) => !resources.some((resource) => resource.id === id));
@@ -368,9 +387,7 @@ export default function App() {
               priority={
                 onlyFavorites ? priorities[item.id] ?? 'Звичайний' : undefined
               }
-              onPriorityChange={(value) =>
-                setPriorities((previous) => ({ ...previous, [item.id]: value }))
-              }
+              onPriorityChange={(value) => changePriority(item.id, value)}
             />
           )}
           ListEmptyComponent={
