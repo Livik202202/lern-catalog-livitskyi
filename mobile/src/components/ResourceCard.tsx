@@ -1,32 +1,29 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Resource } from '../types';
 
 type ResourceCardProps = {
   resource: Resource;
+  isFavorite: boolean;
+  onToggle: () => void;
 };
 
 export default function ResourceCard(props: ResourceCardProps) {
-  const [isFavorite, setIsFavorite] = useState<boolean>(false);
-
-  function handleToggle() {
-    setIsFavorite((previous) => !previous);
-  }
-
   return (
     <View style={styles.card}>
       <Text style={styles.title}>{props.resource.title}</Text>
-      <Text style={styles.meta}>{props.resource.minutes} хв</Text>
+      <Text style={styles.meta}>
+        №{props.resource.id} · {props.resource.minutes} хв
+      </Text>
       <Text style={styles.status}>
-        {isFavorite ? 'В обраному' : 'Не в обраному'}
+        {props.isFavorite ? 'В обраному' : 'Не в обраному'}
       </Text>
       <Pressable
-        onPress={handleToggle}
+        onPress={props.onToggle}
         style={styles.button}
         accessibilityRole="button"
       >
         <Text style={styles.buttonText}>
-          {isFavorite ? 'Прибрати з обраного' : 'Додати в обране'}
+          {props.isFavorite ? 'Прибрати з обраного' : 'Додати в обране'}
         </Text>
       </Pressable>
     </View>

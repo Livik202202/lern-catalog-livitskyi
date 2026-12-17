@@ -1,27 +1,83 @@
 import { StatusBar } from 'expo-status-bar';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import {
+  FlatList,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import ResourceCard from './src/components/ResourceCard';
-import type { Resource } from './src/types';
-
-const resource: Resource = { id: 3, title: 'Компоненти React Native', minutes: 30 };
+import { resources } from './src/data/resources';
 
 export default function App() {
+  const [favorites, setFavorites] = useState<Record<number, boolean>>({});
+  const [query, setQuery] = useState('');
+
+  function toggleFavorite(id: number) {
+    setFavorites((previous) => ({
+      ...previous,
+      [id]: !previous[id],
+    }));
+  }
+
+  const term = query.trim().toLowerCase();
+  const visible = resources.filter((resource) =>
+    resource.title.toLowerCase().includes(term)
+  );
+
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.screen}>
-        <Text style={styles.heading}>Мій каталог навчання</Text>
-        <View style={styles.row}>
+        <View style={styles.header}>
           <Image
             source={require('./assets/resource.png')}
             style={styles.image}
             resizeMode="contain"
             accessibilityLabel="Навчальний ресурс"
           />
-          <View style={{ flex: 1 }}>
-            <ResourceCard resource={resource} />
-          </View>
+          <Text style={styles.heading}>Мій каталог навчання</Text>
         </View>
+        <Text style={styles.label}>Пошук за назвою</Text>
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          style={styles.input}
+          accessibilityLabel="Пошук за назвою"
+          placeholder="Введіть частину назви"
+        />
+        <View style={styles.infoRow}>
+          <Text style={styles.count}>Знайдено: {visible.length}</Text>
+          <Pressable
+            onPress={() => setQuery('')}
+            style={styles.clear}
+            accessibilityRole="button"
+          >
+            <Text style={styles.clearText}>Очистити пошук</Text>
+          </Pressable>
+        </View>
+        <FlatList
+          data={visible}
+          extraData={favorites}
+          keyExtractor={(item) => String(item.id)}
+          contentContainerStyle={styles.list}
+          renderItem={({ item }) => (
+            <ResourceCard
+              resource={item}
+              isFavorite={Boolean(favorites[item.id])}
+              onToggle={() => toggleFavorite(item.id)}
+            />
+          )}
+          ListEmptyComponent={
+            <Text style={styles.empty}>
+              За цим запитом нічого не знайдено. Змініть слово або натисніть
+              «Очистити пошук».
+            </Text>
+          }
+        />
         <StatusBar style="auto" />
       </SafeAreaView>
     </SafeAreaProvider>
@@ -34,19 +90,64 @@ const styles = StyleSheet.create({
     padding: 20,
     backgroundColor: '#eef2fb',
   },
-  heading: {
-    fontSize: 26,
-    fontWeight: '700',
-    marginBottom: 20,
-    color: '#1a2340',
-  },
-  row: {
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    marginBottom: 16,
   },
   image: {
-    width: 64,
-    height: 64,
+    width: 48,
+    height: 48,
+  },
+  heading: {
+    flex: 1,
+    fontSize: 26,
+    fontWeight: '700',
+    color: '#1a2340',
+  },
+  label: {
+    fontSize: 16,
+    color: '#1a2340',
+    marginBottom: 6,
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: '#7a86a8',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 16,
+    backgroundColor: '#ffffff',
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginVertical: 12,
+  },
+  count: {
+    fontSize: 16,
+    color: '#1a2340',
+  },
+  clear: {
+    minHeight: 40,
+    paddingHorizontal: 12,
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#2d4bd6',
+    borderRadius: 8,
+  },
+  clearText: {
+    fontSize: 16,
+    color: '#2d4bd6',
+  },
+  list: {
+    gap: 12,
+    paddingBottom: 20,
+  },
+  empty: {
+    fontSize: 16,
+    color: '#4a5578',
   },
 });
